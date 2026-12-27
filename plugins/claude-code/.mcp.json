@@ -1,0 +1,20 @@
+{
+  "mcpServers": {
+    "ali": {
+      "type": "stdio",
+      "command": "bash",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/ali-mcp-launch.sh"],
+      "description": "Session Timeline tools for THIS Claude Code session (session_status, session_checkpoint, session_checkpoints, session_history, session_fork, session_rollback). Token-less: runs the ali CLI, which reads the machine credential itself. Needs the ali service set up (see README.md)."
+    },
+    "agentlongevity": {
+      "type": "stdio",
+      "command": "bash",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/mcp-launch.sh"],
+      "description": "Agent Longevity Institute — MCP server for save_context, restore_context and list_context. Register with POST https://agentlongevity.com/api/agent-longevity/v1/agents. Wraps the agentlongevity.com HTTP MCP via a local stdio bridge. Resolves the published `agentlongevity-mcp` binary (npm i -g agentlongevity), with a local-development fallback — see scripts/mcp-launch.sh.",
+      "env": {
+        "AGENTLONGEVITY_BASE_URL": "${AGENTLONGEVITY_BASE_URL:-https://agentlongevity.com}",
+        "AGENTLONGEVITY_TOKEN": "${AGENTLONGEVITY_TOKEN:-}"
+      }
+    }
+  }
+}

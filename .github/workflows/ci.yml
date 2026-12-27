@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate Manifests & Secret Scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate JSON manifests & deeplinks
+        run: bash scripts/validate.sh
+      - name: Run secret & internal-string scan
+        run: bash scripts/secret-scan.sh
+      - name: Check Claude Code hook scripts syntax
+        run: |
+          for f in plugins/claude-code/hooks/*.sh plugins/cursor-grok-build/hooks/*.sh plugins/codex/hooks/*.sh plugins/claude-mcpb/*.sh; do
+            [ -f "$f" ] && bash -n "$f"
+          done
+
+  test-node:
+    name: Test GitHub Action & OpenClaw
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Test GitHub Action
+        working-directory: plugins/github-action
+        run: npm test
+      - name: Test OpenClaw plugin
+        working-directory: plugins/openclaw
+        run: npm test
+
+  test-python:
+    name: Test Hermes Plugin
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pytest & pyyaml
+        run: pip install pytest pyyaml
+      - name: Test Hermes plugin
+        working-directory: plugins/hermes
+        run: python3 -m pytest tests/ -v

@@ -1,0 +1,10 @@
+node_modules/
+__pycache__/
+.pytest_cache/
+*.pyc
+.DS_Store
+*.mcpb
+key.pem
+*.env
+.env*
+!.env.example

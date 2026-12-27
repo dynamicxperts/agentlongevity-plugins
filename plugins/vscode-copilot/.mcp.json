@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "agentlongevity": {
+      "type": "http",
+      "url": "https://agentlongevity.com/api/agent-longevity/mcp",
+      "headers": {
+        "Authorization": "Bearer ${AGENTLONGEVITY_TOKEN}"
+      }
+    }
+  }
+}

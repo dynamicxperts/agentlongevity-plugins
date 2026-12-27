@@ -1,0 +1,14 @@
+{
+  "name": "agentlongevity-wake",
+  "version": "0.1.0",
+  "description": "Agent Longevity: wakes an idle Claude Code session when Agent Inbox mail arrives (path 1 of the ali wake). Needs the agentlongevity plugin and the ali service.",
+  "userConfig": {
+    "ali_hook": {
+      "type": "string",
+      "title": "ali-hook command",
+      "default": "ali-hook",
+      "description": "The ali client's hook entry (installed with `npm i -g agentlongevity`). Change it only when ali-hook is not on PATH.",
+      "required": false
+    }
+  }
+}

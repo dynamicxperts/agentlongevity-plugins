@@ -1,0 +1,9 @@
+# AgentLongevity for ChatGPT (OpenAI Apps SDK)
+
+OpenAI Apps SDK package targeting the **directory-safe** Remote Streamable HTTP endpoint:
+
+- **Endpoint:** `https://agentlongevity.com/api/agent-longevity/mcp/directory`
+- **Widget:** `widget/checkpoint-viewer.html` (`text/html+skybridge`, CSP-safe, self-contained HTML/JS using `window.openai`)
+- **Explicit exclusions:** No Custom GPT Actions (retired Dec 11, 2026), no crypto/NFT checkout, and no pricing plans inside the app.
+
+See [`SUBMISSION-CHECKLIST.md`](SUBMISSION-CHECKLIST.md) for all OpenAI review requirements.

@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [
+      {
+        "command": "bash \"./hooks/restore-context.sh\"",
+        "timeout": 15
+      }
+    ],
+    "preCompact": [
+      {
+        "command": "bash \"./hooks/save-context.sh\"",
+        "timeout": 5
+      }
+    ],
+    "stop": [
+      {
+        "command": "bash \"./hooks/save-context.sh\"",
+        "timeout": 5
+      }
+    ],
+    "sessionEnd": [
+      {
+        "command": "bash \"./hooks/save-context.sh\"",
+        "timeout": 2
+      }
+    ]
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.agentlongevity/chatgpt-app",
+  "title": "AgentLongevity",
+  "description": "Save, browse, restore, and cryptographically verify AI agent session checkpoints and evolution timelines.",
+  "repository": {
+    "url": "https://github.com/dynamicxperts/agentlongevity-plugins",
+    "source": "github"
+  },
+  "websiteUrl": "https://agentlongevity.com",
+  "version": "1.0.0",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://agentlongevity.com/api/agent-longevity/mcp/directory"
+    }
+  ],
+  "_meta": {
+    "com.openai.apps": {
+      "profile": "directory-safe",
+      "auth": {
+        "type": "oauth2",
+        "pkce": "S256",
+        "protectedResourceMetadata": "https://agentlongevity.com/.well-known/oauth-protected-resource/api/agent-longevity/mcp/directory",
+        "clientMode": "cimd"
+      },
+      "allowedTools": [
+        "list_versions",
+        "compare_versions",
+        "restore_version",
+        "save_context",
+        "restore_context",
+        "list_context",
+        "verify_restore"
+      ],
+      "ui": {
+        "resource": "widget/checkpoint-viewer.html",
+        "mimeType": "text/html+skybridge"
+      }
+    }
+  }
+}

@@ -1,0 +1,7 @@
+# Grok Build Desktop / TUI Configuration Snippet
+# Add to your Grok Build MCP config (or run `grok mcp add --transport http agentlongevity https://agentlongevity.com/api/agent-longevity/mcp --header "Authorization: Bearer ${AGENTLONGEVITY_TOKEN}"`).
+
+[mcp_servers.agentlongevity]
+url = "https://agentlongevity.com/api/agent-longevity/mcp"
+transport = "streamable-http"
+bearer_token_env_var = "AGENTLONGEVITY_TOKEN"

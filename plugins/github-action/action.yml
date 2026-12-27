@@ -1,0 +1,83 @@
+name: 'Agent Longevity Checkpoint'
+description: >-
+  Checkpoint your repo's agent state (instruction files, skills/rules, recent
+  history) to the Agent Longevity Institute (ALI) on push, workflow_dispatch,
+  or a schedule — a durable, content-sealed snapshot you can restore from
+  after a compaction, a model swap, or a lost session.
+author: 'Dynamic Experts Inc'
+
+branding:
+  icon: 'shield'
+  color: 'blue'
+
+inputs:
+  agent-id:
+    description: >-
+      Your registered ALI agent id: the registration_id in the answer to
+      POST https://agentlongevity.com/api/agent-longevity/v1/agents. Required.
+    required: true
+  token:
+    description: >-
+      ALI API bearer token. Pass via a repository or organization secret
+      (e.g. `${{ secrets.AGENTLONGEVITY_TOKEN }}`) — never hardcode it in the
+      workflow file. Required, except with `dry-run: true`. Without it
+      nothing is sent and the step fails.
+    required: false
+  api-base:
+    description: 'Base URL for the ALI API. Override for a self-hosted install or staging.'
+    required: false
+    default: 'https://agentlongevity.com'
+  paths:
+    description: >-
+      Newline- or comma-separated list of files/directories (relative to the
+      repo root) to include in the checkpoint. A missing path is skipped, not
+      an error. Directories are walked recursively (node_modules/.git/dist/
+      build/.next/.turbo excluded).
+    required: false
+    default: |
+      CLAUDE.md
+      AGENTS.md
+      GEMINI.md
+      .cursor/rules
+      .github/copilot-instructions.md
+      .claude/skills
+  label:
+    description: 'Human label for this checkpoint. Defaults to "<event>:<ref>@<short-sha>".'
+    required: false
+  summary:
+    description: 'Optional free-text summary of what changed since the last checkpoint.'
+    required: false
+  anchor:
+    description: 'Request an on-chain anchor of the checkpoint hash. "true" or "false".'
+    required: false
+    default: 'false'
+  fail-on-error:
+    description: >-
+      Fail the step (nonzero exit) when the ALI API call does not succeed.
+      Default "false": network hiccups or API errors are logged as a warning
+      and the step still exits 0, so this action never breaks an unrelated
+      CI pipeline. The action only exits nonzero by default on a hard
+      configuration error (e.g. a missing `agent-id`).
+    required: false
+    default: 'false'
+  dry-run:
+    description: >-
+      Build the checkpoint request and log a summary without calling the
+      API. Useful for verifying `paths`/`label` before wiring in a token.
+      "true" or "false".
+    required: false
+    default: 'false'
+
+outputs:
+  crystal-id:
+    description: 'Locally-computed checkpoint id (derived from the content hash).'
+  content-hash:
+    description: '0x-prefixed sha256 of the assembled checkpoint transcript.'
+  status:
+    description: 'One of: sent, failed, dry-run, config-error.'
+  http-status:
+    description: 'HTTP status code returned by the ALI API (empty on dry-run or config-error).'
+
+runs:
+  using: 'node20'
+  main: 'index.mjs'

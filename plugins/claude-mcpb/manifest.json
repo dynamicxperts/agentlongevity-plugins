@@ -1,0 +1,67 @@
+{
+  "manifest_version": "0.2",
+  "name": "agentlongevity",
+  "display_name": "AgentLongevity",
+  "version": "1.0.0",
+  "description": "Save, list, and restore content-sealed AI agent session checkpoints via the local stdio MCP bridge.",
+  "author": {
+    "name": "Dynamic Experts Inc",
+    "email": "hello@dynamicexperts.com",
+    "url": "https://agentlongevity.com"
+  },
+  "homepage": "https://agentlongevity.com",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dynamicxperts/agentlongevity-plugins"
+  },
+  "license": "MIT",
+  "server": {
+    "type": "node",
+    "entry_point": "dist/agentlongevity-mcp.mjs",
+    "mcp_config": {
+      "command": "npx",
+      "args": ["-y", "agentlongevity", "mcp"],
+      "env": {
+        "AGENTLONGEVITY_BASE_URL": "${user_config.base_url}",
+        "AGENTLONGEVITY_AGENT": "${user_config.agent_id}",
+        "AGENTLONGEVITY_TOKEN": "${user_config.api_key}"
+      }
+    }
+  },
+  "tools": [
+    {
+      "name": "save_context",
+      "description": "Save the current session transcript as a content-sealed checkpoint (secret-scanned locally before upload)."
+    },
+    {
+      "name": "restore_context",
+      "description": "Restore a previously saved session checkpoint by crystal id."
+    },
+    {
+      "name": "list_context",
+      "description": "List saved session checkpoints for the configured agent, newest first."
+    }
+  ],
+  "user_config": {
+    "agent_id": {
+      "type": "string",
+      "title": "Agent ID",
+      "description": "Your registered AgentLongevity id (registration_id).",
+      "required": true
+    },
+    "api_key": {
+      "type": "string",
+      "title": "API Key (Bearer Token)",
+      "description": "Your AgentLongevity access token (stored in OS keychain by Claude Desktop).",
+      "sensitive": true,
+      "required": false
+    },
+    "base_url": {
+      "type": "string",
+      "title": "Base URL",
+      "description": "API base URL (override for self-hosted installs).",
+      "default": "https://agentlongevity.com",
+      "required": false
+    }
+  }
+}

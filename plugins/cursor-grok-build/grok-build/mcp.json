@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "agentlongevity": {
+      "type": "http",
+      "url": "https://agentlongevity.com/api/agent-longevity/mcp",
+      "headers": {
+        "Authorization": "Bearer ${AGENTLONGEVITY_TOKEN}"
+      },
+      "description": "Agent Longevity Institute — public HTTPS MCP for save_context, restore_context and list_context. Register with POST https://agentlongevity.com/api/agent-longevity/v1/agents. Bearer is the working AddMcpServer path; do not paste an IDE OAuth CLIENT_ID."
+    }
+  }
+}

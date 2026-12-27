@@ -1,0 +1,9 @@
+# Add to ~/.codex/config.toml (global) or a TRUSTED project's .codex/config.toml.
+# Note: `codex exec` ignores project-level .codex/config.toml unless the directory is marked trusted.
+
+[mcp_servers.agentlongevity]
+url = "https://agentlongevity.com/api/agent-longevity/mcp"
+bearer_token_env_var = "AGENTLONGEVITY_TOKEN"
+
+[projects."/path/to/your/trusted-project"]
+trust_level = "trusted"

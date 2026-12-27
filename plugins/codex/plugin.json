@@ -1,0 +1,20 @@
+{
+  "name": "agentlongevity",
+  "version": "1.0.0",
+  "description": "Durable off-box session checkpoints, cortex snapshots, and restore verification for OpenAI Codex CLI & App.",
+  "homepage": "https://agentlongevity.com",
+  "repository": "https://github.com/dynamicxperts/agentlongevity-plugins",
+  "license": "MIT",
+  "extensions": {
+    "com.openai": {
+      "product": "codex",
+      "mcp": {
+        "name": "agentlongevity",
+        "type": "streamable-http",
+        "url": "https://agentlongevity.com/api/agent-longevity/mcp"
+      },
+      "hooks": "./hooks.json",
+      "skills": "../../skills/agentlongevity/SKILL.md"
+    }
+  }
+}

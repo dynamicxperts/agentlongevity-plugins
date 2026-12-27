@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "agentlongevity": {
+      "type": "http",
+      "url": "https://agentlongevity.com/api/agent-longevity/mcp/directory",
+      "description": "AgentLongevity directory-safe Remote Streamable HTTP MCP connector (OAuth 2.1 + PKCE + CIMD)."
+    }
+  }
+}

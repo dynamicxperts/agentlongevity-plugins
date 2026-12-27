@@ -1,0 +1,13 @@
+{
+  "name": "agentlongevity",
+  "displayName": "AgentLongevity for VS Code & GitHub Copilot",
+  "version": "1.0.0",
+  "description": "Remote Streamable HTTP MCP server and Copilot Agent Plugin setup for durable AI agent checkpoints.",
+  "homepage": "https://agentlongevity.com",
+  "repository": "https://github.com/dynamicxperts/agentlongevity-plugins",
+  "license": "MIT",
+  "mcp": "./.mcp.json",
+  "skills": [
+    "../../skills/agentlongevity/SKILL.md"
+  ]
+}

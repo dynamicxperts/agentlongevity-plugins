@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none';" />
+  <title>AgentLongevity — Checkpoint Viewer (MCP App)</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f8fafc;
+        --card: #ffffff;
+        --border: #cbd5e1;
+        --text: #0f172a;
+        --muted: #475569;
+        --accent: #0284c7;
+        --ok: #15803d;
+        --warn: #b45309;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 14px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    h1 { font-size: 15px; font-weight: 600; margin: 0; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: var(--muted); word-break: break-all; }
+    .badge { padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; border: 1px solid var(--border); background: var(--card); }
+    .badge.ok { color: var(--ok); border-color: var(--ok); }
+    .badge.warn { color: var(--warn); border-color: var(--warn); }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-bottom: 8px; }
+    .row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    .empty { color: var(--muted); text-align: center; padding: 18px 10px; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <h1>AgentLongevity</h1>
+      <div class="mono" id="agent-id">Agent: —</div>
+    </div>
+    <span class="badge" id="seal-badge">MCP App ready</span>
+  </div>
+  <div id="content"><div class="card empty">Waiting for <code>io.modelcontextprotocol/ui</code> tool result…</div></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      function esc(v) {
+        return String(v == null ? "" : v)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function render(data) {
+        if (!data || typeof data !== "object") return;
+        var payload = data.structuredContent || data;
+        var agentId = payload.agent_id || payload.registration_id || "—";
+        document.getElementById("agent-id").textContent = "Agent: " + agentId;
+
+        var list = Array.isArray(payload.session_crystals)
+          ? payload.session_crystals
+          : Array.isArray(payload.checkpoints)
+          ? payload.checkpoints
+          : Array.isArray(payload.versions)
+          ? payload.versions
+          : [];
+
+        var badge = document.getElementById("seal-badge");
+        badge.className = "badge";
+        if (payload.seal && Array.isArray(payload.seal.contradictions) && payload.seal.contradictions.length > 0) {
+          badge.classList.add("warn");
+          badge.textContent = payload.seal.contradictions.length + " drift flag(s)";
+        } else if (payload.seal && payload.seal.verified === true) {
+          badge.classList.add("ok");
+          badge.textContent = "Seal verified";
+        } else {
+          badge.classList.add("ok");
+          badge.textContent = list.length + " item(s)";
+        }
+
+        var html = "";
+        if (payload.summary) {
+          html += '<div class="card"><strong>Summary</strong><div style="margin-top:4px;color:var(--muted);">' + esc(payload.summary) + "</div></div>";
+        }
+        if (list.length) {
+          html += list
+            .slice(0, 20)
+            .map(function (c) {
+              var id = c.crystal_id || c.snapshot_id || c.id || "—";
+              var label = c.label || c.source || "checkpoint";
+              var ts = c.created_at || c.timestamp || "";
+              var hash = c.content_hash || c.sha256 || "";
+              return (
+                '<div class="card">' +
+                '<div class="row"><strong>' + esc(label) + '</strong><span class="mono">' + esc(String(ts).slice(0, 19)) + "</span></div>" +
+                '<div class="mono">' + esc(id) + "</div>" +
+                (hash ? '<div class="mono">sha256: ' + esc(hash) + "</div>" : "") +
+                "</div>"
+              );
+            })
+            .join("");
+        } else if (!payload.summary) {
+          html = '<div class="card empty">No checkpoints in this response yet.</div>';
+        }
+        document.getElementById("content").innerHTML = html;
+      }
+
+      // Support io.modelcontextprotocol/ui postMessage host bridge
+      window.addEventListener("message", function (event) {
+        var msg = event && event.data;
+        if (!msg || typeof msg !== "object") return;
+        if (msg.method === "ui/notifications/tool-result" && msg.params) {
+          render(msg.params);
+        } else if (msg.result && (msg.result.structuredContent || msg.result.content)) {
+          render(msg.result);
+        } else if (msg.type === "mcp-app:tool-result" && msg.data) {
+          render(msg.data);
+        }
+      });
+
+      // Notify parent host that UI is initialized (MCP Apps protocol)
+      try {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage(
+            {
+              jsonrpc: "2.0",
+              method: "ui/notifications/initialized",
+              params: { extension: "io.modelcontextprotocol/ui", resource: "ui://agentlongevity/checkpoint-viewer" }
+            },
+            "*"
+          );
+        }
+      } catch (_) {}
+    })();
+  </script>
+</body>
+</html>

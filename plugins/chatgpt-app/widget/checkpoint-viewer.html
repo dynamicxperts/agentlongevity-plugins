@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none';" />
+  <title>AgentLongevity — Checkpoint Viewer</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f8fafc;
+        --card: #ffffff;
+        --border: #cbd5e1;
+        --text: #0f172a;
+        --muted: #475569;
+        --accent: #0284c7;
+        --ok: #15803d;
+        --warn: #b45309;
+        --err: #b91c1c;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 14px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .title { font-size: 15px; font-weight: 600; margin: 0; }
+    .subtitle { font-size: 11px; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--card);
+    }
+    .badge.ok { color: var(--ok); border-color: var(--ok); }
+    .badge.warn { color: var(--warn); border-color: var(--warn); }
+    .badge.err { color: var(--err); border-color: var(--err); }
+    .tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .tab {
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .tab.active {
+      color: var(--text);
+      border-color: var(--accent);
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 11px;
+      margin-bottom: 8px;
+    }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: var(--muted);
+      word-break: break-all;
+    }
+    .kv {
+      display: grid;
+      grid-template-columns: 120px 1fr;
+      gap: 6px 10px;
+      font-size: 12px;
+    }
+    .kv dt { color: var(--muted); margin: 0; }
+    .kv dd { margin: 0; word-break: break-word; }
+    .empty { color: var(--muted); text-align: center; padding: 20px 10px; }
+    .hidden { display: none; }
+    .btn {
+      padding: 4px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--accent);
+      background: transparent;
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <h1 class="title">AgentLongevity Continuity</h1>
+      <div class="subtitle" id="agent-id">No agent selected</div>
+    </div>
+    <span class="badge" id="status-badge">Waiting for data</span>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button class="tab active" data-tab="status" role="tab" aria-selected="true">Agent Status</button>
+    <button class="tab" data-tab="timeline" role="tab" aria-selected="false">Checkpoints</button>
+    <button class="tab" data-tab="seal" role="tab" aria-selected="false">Seal Verification</button>
+  </div>
+
+  <section id="panel-status"></section>
+  <section id="panel-timeline" class="hidden"></section>
+  <section id="panel-seal" class="hidden"></section>
+
+  <script>
+    (function () {
+      "use strict";
+
+      function esc(v) {
+        return String(v == null ? "" : v)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function shortHash(h) {
+        if (!h) return "—";
+        var s = String(h);
+        return s.length > 22 ? s.slice(0, 12) + "…" + s.slice(-8) : s;
+      }
+
+      function setActiveTab(name) {
+        var tabs = document.querySelectorAll(".tab");
+        for (var i = 0; i < tabs.length; i++) {
+          var active = tabs[i].getAttribute("data-tab") === name;
+          tabs[i].classList.toggle("active", active);
+          tabs[i].setAttribute("aria-selected", active ? "true" : "false");
+        }
+        ["status", "timeline", "seal"].forEach(function (t) {
+          var el = document.getElementById("panel-" + t);
+          if (el) el.classList.toggle("hidden", t !== name);
+        });
+      }
+
+      document.querySelectorAll(".tab").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          setActiveTab(btn.getAttribute("data-tab"));
+        });
+      });
+
+      function extractState() {
+        var oa = window.openai || {};
+        var output = oa.toolOutput || oa.widgetState || {};
+        if (output && typeof output === "object" && output.structuredContent) {
+          return output.structuredContent;
+        }
+        return output && typeof output === "object" ? output : {};
+      }
+
+      function render(data) {
+        var agentId = data.agent_id || data.registration_id || "—";
+        document.getElementById("agent-id").textContent = "Agent: " + agentId;
+
+        var checkpoints = Array.isArray(data.session_crystals)
+          ? data.session_crystals
+          : Array.isArray(data.checkpoints)
+          ? data.checkpoints
+          : Array.isArray(data.versions)
+          ? data.versions
+          : [];
+
+        var seal = data.seal || data.verification || null;
+        var verified =
+          seal && (seal.verified === true || seal.status === "verified" || (Array.isArray(seal.contradictions) && seal.contradictions.length === 0));
+        var hasContradictions = seal && Array.isArray(seal.contradictions) && seal.contradictions.length > 0;
+
+        var badge = document.getElementById("status-badge");
+        badge.className = "badge";
+        if (hasContradictions) {
+          badge.classList.add("warn");
+          badge.textContent = seal.contradictions.length + " drift flag(s)";
+        } else if (verified) {
+          badge.classList.add("ok");
+          badge.textContent = "Seal verified";
+        } else if (checkpoints.length > 0) {
+          badge.classList.add("ok");
+          badge.textContent = checkpoints.length + " checkpoint(s)";
+        } else {
+          badge.textContent = data.status ? String(data.status) : "Ready";
+        }
+
+        // Agent Status panel
+        var statusHtml = '<div class="card"><dl class="kv">';
+        statusHtml += "<dt>Agent ID</dt><dd class=\"mono\">" + esc(agentId) + "</dd>";
+        statusHtml += "<dt>Status</dt><dd>" + esc(data.status || "connected") + "</dd>";
+        statusHtml += "<dt>Checkpoints</dt><dd>" + esc(checkpoints.length) + "</dd>";
+        statusHtml += "<dt>Latest Seal</dt><dd class=\"mono\">" + esc(shortHash(data.content_hash || (checkpoints[0] && (checkpoints[0].content_hash || checkpoints[0].sha256)))) + "</dd>";
+        statusHtml += "<dt>Last Saved</dt><dd>" + esc(data.updated_at || (checkpoints[0] && checkpoints[0].created_at) || "—") + "</dd>";
+        statusHtml += "</dl></div>";
+        if (data.summary) {
+          statusHtml += '<div class="card"><strong>Latest Summary</strong><p style="margin:6px 0 0;color:var(--muted);">' + esc(data.summary) + "</p></div>";
+        }
+        document.getElementById("panel-status").innerHTML = statusHtml;
+
+        // Checkpoint Timeline panel
+        var timelineEl = document.getElementById("panel-timeline");
+        if (!checkpoints.length) {
+          timelineEl.innerHTML = '<div class="card empty">No checkpoints loaded yet. Run <code>list_context</code> or <code>list_versions</code>.</div>';
+        } else {
+          timelineEl.innerHTML = checkpoints
+            .slice(0, 25)
+            .map(function (c) {
+              var id = c.crystal_id || c.snapshot_id || c.id || "—";
+              var label = c.label || c.source || "checkpoint";
+              var ts = c.created_at || c.timestamp || "";
+              var hash = c.content_hash || c.sha256 || "";
+              var sum = c.summary ? '<div style="margin-top:4px;color:var(--muted);">' + esc(c.summary) + "</div>" : "";
+              var btn =
+                window.openai && typeof window.openai.callTool === "function" && c.crystal_id
+                  ? ' <button class="btn" data-restore="' + esc(id) + '">Restore</button>'
+                  : "";
+              return (
+                '<div class="card">' +
+                '<div class="row"><strong>' + esc(label) + '</strong><span class="mono">' + esc(String(ts).slice(0, 19)) + "</span></div>" +
+                '<div class="row"><span class="mono">' + esc(id) + "</span>" + btn + "</div>" +
+                (hash ? '<div class="mono">sha256: ' + esc(shortHash(hash)) + "</div>" : "") +
+                sum +
+                "</div>"
+              );
+            })
+            .join("");
+
+          timelineEl.querySelectorAll("[data-restore]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              var cid = btn.getAttribute("data-restore");
+              if (window.openai && typeof window.openai.callTool === "function") {
+                window.openai.callTool("restore_context", { agent_id: agentId, crystal_id: cid });
+              }
+            });
+          });
+        }
+
+        // Seal Verification panel
+        var sealEl = document.getElementById("panel-seal");
+        if (!seal) {
+          sealEl.innerHTML = '<div class="card empty">No verification report loaded. Call <code>verify_restore</code> with claims and current context to check seal &amp; drift status.</div>';
+        } else {
+          var sHtml = '<div class="card"><dl class="kv">';
+          sHtml += "<dt>Verdict</dt><dd>" + esc(hasContradictions ? "Contradictions flagged" : verified ? "Verified" : "Unchecked") + "</dd>";
+          sHtml += "<dt>Claims Checked</dt><dd>" + esc(seal.checked_count != null ? seal.checked_count : (seal.claims_checked != null ? seal.claims_checked : "—")) + "</dd>";
+          sHtml += "<dt>Content Hash</dt><dd class=\"mono\">" + esc(seal.content_hash || data.content_hash || "—") + "</dd>";
+          sHtml += "</dl></div>";
+          if (hasContradictions) {
+            sHtml += seal.contradictions
+              .map(function (item) {
+                return '<div class="card" style="border-color:var(--warn);"><strong>' + esc(item.key || "Claim drift") + '</strong><div class="mono" style="margin-top:4px;">' + esc(typeof item === "string" ? item : JSON.stringify(item)) + "</div></div>";
+              })
+              .join("");
+          }
+          sealEl.innerHTML = sHtml;
+        }
+      }
+
+      render(extractState());
+
+      window.addEventListener("openai:set_globals", function (event) {
+        if (event && event.detail && event.detail.globals && event.detail.globals.toolOutput) {
+          var d = event.detail.globals.toolOutput;
+          render(d && d.structuredContent ? d.structuredContent : d);
+        } else {
+          render(extractState());
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

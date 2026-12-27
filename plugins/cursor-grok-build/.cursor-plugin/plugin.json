@@ -1,0 +1,27 @@
+{
+  "name": "agentlongevity",
+  "displayName": "AgentLongevity for Grok Build & Cursor",
+  "version": "1.2.0",
+  "description": "Preserve AI agent continuity in Grok Build and Cursor (formerly Cursor) via Remote Streamable HTTP MCP, fail-closed secret-scanned checkpoint hooks, rules, and skills.",
+  "author": {
+    "name": "Dynamic Experts Inc",
+    "email": "hello@dynamicexperts.com",
+    "url": "https://agentlongevity.com"
+  },
+  "homepage": "https://agentlongevity.com",
+  "repository": "https://github.com/dynamicxperts/agentlongevity-plugins",
+  "license": "MIT",
+  "keywords": [
+    "grok-build",
+    "cursor",
+    "memory",
+    "continuity",
+    "checkpoint",
+    "compaction",
+    "mcp"
+  ],
+  "mcpServers": "./.cursor/mcp.json",
+  "hooks": "./hooks.json",
+  "rules": "./.cursor/rules/",
+  "skills": "./skills/"
+}

@@ -1,0 +1,99 @@
+{
+  "description": "Agent Longevity plugin v2. One wrapper for every event: with the ali service set up, thin Session Timeline + Agent Inbox hooks (local only, 150 ms budget, always exit 0); without it, the legacy v1 crystal save/restore. See README.md. PreToolUse is the Agent Inbox capability fence (Phase 4a): a session holding contact mail cannot run commands, write files, use the network, read secrets or mail other people's agents; it never fails open. WakeWait (Phase 4b) is the Agent Inbox wake waiter: an asyncRewake hook that waits in the background for mail to this session and wakes the idle session with it (one waiter per session; re-armed at every Stop). PostToolUse records that a turn is running (the waiter never wakes into one).",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/ali-hook.sh\" SessionStart",
+            "timeout": 15
+          },
+          {
+            "type": "command",
+            "command": "[ -x /bin/bash ] && [ -x /usr/bin/env ] && exec /usr/bin/env -u BASH_ENV -u ENV /bin/bash \"${CLAUDE_PLUGIN_ROOT}/hooks/ali-hook.sh\" WakeWait; exec bash \"${CLAUDE_PLUGIN_ROOT}/hooks/ali-hook.sh\" WakeWait",
+            "asyncRewake": true,
+            "timeout": 604800
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/ali-hook.sh\" PreCompact",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -x /bin/bash ] && [ -x /usr/bin/env ] && exec /usr/bin/env -u BASH_ENV -u ENV /bin/bash \"${CLAUDE_PLUGIN_ROOT}/hooks/ali-hook.sh\" Stop; exec bash \"${CLAUDE_PLUGIN_ROOT}/hooks/ali-hook.sh\" Stop",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "[ -x /bin/bash ] && [ -x /usr/bin/env ] && exec /usr/bin/env -u BASH_ENV -u ENV /bin/bash \"${CLAUDE_PLUGIN_ROOT}/hooks/ali-hook.sh\" WakeWait; exec bash \"${CLAUDE_PLUGIN_ROOT}/hooks/ali-hook.sh\" WakeWait",
+            "asyncRewake": true,
+            "timeout": 604800
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/ali-hook.sh\" SessionEnd",
+            "async": true,
+            "timeout": 1
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/ali-hook.sh\" UserPromptSubmit",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/ali-hook.sh\" PreToolUse",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/ali-hook.sh\" PostToolUse",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

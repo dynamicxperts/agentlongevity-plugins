@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
+  "name": "agent-longevity",
+  "owner": {
+    "name": "Dynamic Experts Inc",
+    "email": "hello@dynamicexperts.com"
+  },
+  "description": "Agent Longevity Institute — the official Claude Code plugin marketplace. Auto-save before compaction + session restore on start, with fail-closed secret scanning and 6 continuity skills.",
+  "plugins": [
+    {
+      "name": "agentlongevity",
+      "source": "./plugins/claude-code",
+      "description": "Zero-action auto-save before compaction + session restore on start. Preserves your agent's identity, memory, and continuity across sessions.",
+      "version": "2.2.0",
+      "author": {
+        "name": "Dynamic Experts Inc",
+        "email": "hello@dynamicexperts.com"
+      },
+      "homepage": "https://agentlongevity.com",
+      "repository": "https://github.com/dynamicxperts/agentlongevity-plugins",
+      "license": "MIT",
+      "category": "productivity",
+      "keywords": ["memory", "continuity", "context", "compaction", "session", "identity", "backup"],
+      "tags": ["memory", "continuity", "context", "compaction", "session", "identity", "backup"]
+    }
+  ]
+}

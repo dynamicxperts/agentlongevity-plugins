@@ -1,0 +1,26 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.agentlongevity/mcp",
+  "title": "Agent Longevity Institute",
+  "description": "Preserve an AI agent's continuity with content-sealed session crystals, cortex snapshots, versioned skills, and restore verification.",
+  "repository": {
+    "url": "https://github.com/dynamicxperts/agentlongevity-plugins",
+    "source": "github"
+  },
+  "websiteUrl": "https://agentlongevity.com",
+  "version": "1.0.0",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://agentlongevity.com/api/agent-longevity/mcp",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Bearer token returned once by POST https://agentlongevity.com/api/agent-longevity/v1/agents (format: Bearer <access_token>).",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}

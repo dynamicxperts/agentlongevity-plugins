@@ -1,0 +1,44 @@
+{
+  "id": "com.agentlongevity.connector",
+  "name": "AgentLongevity",
+  "version": "1.0.0",
+  "description": "Preserve, browse, restore, and verify AI agent checkpoints and evolution timelines via Remote Streamable HTTP MCP.",
+  "homepage": "https://agentlongevity.com",
+  "repository": "https://github.com/dynamicxperts/agentlongevity-plugins",
+  "transport": {
+    "type": "streamable-http",
+    "url": "https://agentlongevity.com/api/agent-longevity/mcp/directory",
+    "ipv4Required": true
+  },
+  "auth": {
+    "mode": "oauth_cimd",
+    "pkce": "S256",
+    "refreshToken": true,
+    "allowClientCredentials": false,
+    "protectedResourceMetadata": "https://agentlongevity.com/.well-known/oauth-protected-resource/api/agent-longevity/mcp/directory",
+    "redirectUris": [
+      "https://claude.ai/api/mcp/auth_callback",
+      "https://claude.com/api/mcp/auth_callback"
+    ]
+  },
+  "profile": {
+    "name": "directory-safe",
+    "passiveChatHistoryExtraction": false,
+    "cryptoEnabled": false,
+    "tools": [
+      "list_versions",
+      "compare_versions",
+      "restore_version",
+      "save_context",
+      "restore_context",
+      "list_context",
+      "verify_restore"
+    ]
+  },
+  "ui": {
+    "extension": "io.modelcontextprotocol/ui",
+    "uri": "ui://agentlongevity/checkpoint-viewer",
+    "mimeType": "text/html;profile=mcp-app",
+    "resource": "widget/checkpoint-viewer.html"
+  }
+}

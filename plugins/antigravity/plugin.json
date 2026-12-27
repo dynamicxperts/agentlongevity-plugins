@@ -1,0 +1,34 @@
+{
+  "name": "agentlongevity",
+  "displayName": "AgentLongevity",
+  "version": "1.0.0",
+  "description": "Durable off-box continuity, content-sealed checkpoints, and restore verification for Google Antigravity and Gemini CLI.",
+  "author": {
+    "name": "Dynamic Experts Inc",
+    "email": "hello@dynamicexperts.com",
+    "url": "https://agentlongevity.com"
+  },
+  "homepage": "https://agentlongevity.com",
+  "repository": "https://github.com/dynamicxperts/agentlongevity-plugins",
+  "license": "MIT",
+  "mcpServers": "./mcp.json",
+  "skills": [
+    "./skills/agentlongevity/SKILL.md"
+  ],
+  "ui": {
+    "extensions": [
+      "io.modelcontextprotocol/ui",
+      "com.google.antigravity/ui"
+    ],
+    "apps": [
+      {
+        "id": "checkpoint-viewer",
+        "title": "AgentLongevity Checkpoints",
+        "uri": "ui://agentlongevity/checkpoint-viewer",
+        "mimeType": "text/html;profile=mcp-app",
+        "resource": "./widget/checkpoint-viewer.html",
+        "placement": ["side-pane", "inline"]
+      }
+    ]
+  }
+}

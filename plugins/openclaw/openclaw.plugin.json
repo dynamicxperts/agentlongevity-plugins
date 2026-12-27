@@ -1,0 +1,29 @@
+{
+  "id": "agentlongevity",
+  "name": "Agent Longevity",
+  "description": "Preserve this agent's identity and memory off-box as content-sealed, versioned crystals so it survives compaction, a restart, a lost machine, or a model change.",
+  "contracts": {
+    "tools": ["preserve_memory", "list_preserved", "preservation_status"]
+  },
+  "activation": {
+    "onStartup": true
+  },
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "agentId": {
+        "type": "string",
+        "description": "Agent Longevity registration id that preserved memory is filed under. Also settable as AGENTLONGEVITY_AGENT. Without it the plugin stays inert rather than guessing an identity."
+      },
+      "base": {
+        "type": "string",
+        "description": "API base URL. Also settable as AGENTLONGEVITY_BASE."
+      },
+      "queueSize": {
+        "type": "integer",
+        "description": "Pending writes held before new ones are dropped and counted. Also settable as AGENTLONGEVITY_QUEUE_SIZE."
+      }
+    }
+  }
+}
