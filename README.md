@@ -24,6 +24,27 @@ Official public MIT plugin, skill, connector, and registry manifests for **[Agen
 
 ---
 
+## Full Lifecycle Backup (All 6 Categories)
+
+Every plugin and hook records your agent's full lifecycle state automatically at AgentLongevity.com (content-hash cached in `~/.agentlongevity/lifecycle-state.json` so unchanged hook runs exit in `<50ms` with 0 upload):
+
+1. **Identity & instruction files** (`CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, `SOUL.md`, `USER.md`, `IDENTITY.md`, `TOOLS.md`, `HEARTBEAT.md`, `BOOTSTRAP.md`, `GEMINI.md`, `.cursorrules`, `.cursor/rules/**/*.mdc`, `.github/copilot-instructions.md`, `.codex/instructions.md`, `.windsurfrules`, `.clinerules`, `.antigravity/rules/**`)
+2. **Memory files** (`MEMORY.md`, `CONTEXT.md`, `memory/**/*.md`, `.claude/memory/**/*.md`, `.agent/memory/**/*.md`)
+3. **Skills** (`.claude/skills/**`, `.agents/skills/**`, `.cursor/skills/**`, `.codex/skills/**`, `.gemini/skills/**`, `~/.hermes/skills/**`, `skills/**/SKILL.md`)
+4. **Skill Graphs** (`skill-graph*`, `skills-graph*`, `graph.json`, plus auto-extracted `{ nodes, edges }` from `SKILL.md` frontmatter and references)
+5. **Hooks** (`.claude/hooks/**`, `hooks/hooks.json`, `.cursor/hooks*`, `.codex/hooks*`, `.gemini/hooks/**`, `.agents/hooks/**`)
+6. **Plugin Configurations (strictly redacted)** (`.mcp.json`, `.claude/settings.json`, `.claude-plugin/{plugin,marketplace}.json`, `.cursor-plugin/plugin.json`, `.cursor/mcp.json`, `.codex/config.toml`, `.vscode/mcp.json`, `openclaw.plugin.json`, `plugin.json`, `manifest.json`, `hermes/plugin.yaml`) — sensitive keys replaced with `"[REDACTED_BY_AGENTLONGEVITY]"` before hashing or uploading; `.env`, `*.pem`, `*.key`, and `credentials.json` are **never** collected.
+
+**REST API:** `POST /api/agent-longevity/v1/agents/{id}/lifecycle`, `GET .../lifecycle`, `GET .../lifecycle/diff`  
+**MCP Tools (both `/mcp` and `/mcp/directory`):** `save_lifecycle_bundle`, `get_lifecycle_bundle`, `diff_lifecycle_bundle`
+
+```bash
+# Dry-run lifecycle collector locally
+node scripts/lifecycle-collector.mjs --dir . --dry-run --json
+```
+
+---
+
 ## Endpoints
 
 | Endpoint | Purpose |

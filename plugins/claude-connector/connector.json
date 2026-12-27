@@ -32,7 +32,10 @@
       "save_context",
       "restore_context",
       "list_context",
-      "verify_restore"
+      "verify_restore",
+      "save_lifecycle_bundle",
+      "get_lifecycle_bundle",
+      "diff_lifecycle_bundle"
     ]
   },
   "ui": {

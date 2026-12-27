@@ -4,6 +4,7 @@ Bundles:
 - Remote Streamable HTTP MCP server (`mcp.json`)
 - Canonical `SKILL.md` (`skills/agentlongevity/SKILL.md`)
 - Side-pane MCP App UI (`widget/checkpoint-viewer.html`) declaring both `io.modelcontextprotocol/ui` and `com.google.antigravity/ui`
+- Lifecycle bundle tools (`save_lifecycle_bundle`, `get_lifecycle_bundle`, `diff_lifecycle_bundle`) for all 6 categories (identity, memory, skills, skill graphs, hooks, redacted plugin configs)
 
 ## Install with `agy` CLI
 

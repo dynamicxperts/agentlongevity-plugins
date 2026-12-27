@@ -31,6 +31,7 @@
  */
 
 import { findSecretIn, secretRefusal } from './secret-scan.mjs';
+import { collectLifecycleBundle } from './lifecycle.mjs';
 
 /** Session-end reasons that mean the conversation is genuinely over. */
 const TERMINAL_REASONS = new Set(['deleted', 'shutdown', 'restart', 'idle', 'daily', 'reset', 'new']);
@@ -109,6 +110,22 @@ export class Preserver {
     this.stats = { preserved: 0, dropped: 0, failed: 0 };
     /** Last thing preserved per session, so a tool can report it. */
     this.lastCrystal = new Map();
+    this.lastLifecycleHash = null;
+  }
+
+  /** Capture all 6 lifecycle categories if workspaceDir is provided and bundle changed. */
+  async syncLifecycle({ workspaceDir, trigger = 'hook' } = {}) {
+    if (!workspaceDir || !this.agentId || typeof this.client.uploadLifecycle !== 'function') return null;
+    try {
+      const bundle = collectLifecycleBundle({ dir: workspaceDir, trigger, source: 'agentlongevity-openclaw' });
+      if (!bundle.files.length || bundle.bundle_sha256 === this.lastLifecycleHash) return null;
+      await this.client.uploadLifecycle({ agentId: this.agentId, bundle });
+      this.lastLifecycleHash = bundle.bundle_sha256;
+      return bundle;
+    } catch (e) {
+      this.log(`lifecycle sync skipped (${trigger}): ${e.message}`);
+      return null;
+    }
   }
 
   /**
@@ -334,6 +351,17 @@ export class AliClient {
     if (!res.ok) throw new Error(`status ${res.status}`);
     const data = await res.json().catch(() => ({}));
     return Array.isArray(data?.session_crystals) ? data.session_crystals : [];
+  }
+
+  async uploadLifecycle({ agentId, bundle }) {
+    if (!this.token) throw new Error('no access token, so nothing was sent');
+    const res = await fetch(`${this.base}/api/agent-longevity/v1/agents/${encodeURIComponent(agentId)}/lifecycle`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${this.token}` },
+      body: JSON.stringify(bundle),
+    });
+    if (!res.ok) throw new Error(`status ${res.status}`);
+    return res.json().catch(() => ({}));
   }
 }
 

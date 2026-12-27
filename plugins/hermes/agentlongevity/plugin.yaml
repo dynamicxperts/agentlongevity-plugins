@@ -1,5 +1,5 @@
 name: agentlongevity
-version: 1.0.1
+version: 1.1.0
 description: "Agent Longevity — durable off-box custody for this agent's memory: every turn is content-sealed, versioned, and restorable outside the machine it ran on."
 pip_dependencies:
   - "agentlongevity>=0.2.0"

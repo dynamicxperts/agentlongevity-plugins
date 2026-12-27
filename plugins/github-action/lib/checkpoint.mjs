@@ -67,7 +67,88 @@ function isLikelyBinary(text) {
   return probe.includes(NUL_CHAR) || probe.includes('�');
 }
 
-const ALLOWED_DOT_DIRS = new Set(['.cursor', '.claude', '.github']);
+export const REDACTION_TOKEN = '[REDACTED_BY_AGENTLONGEVITY]';
+const DENIED_BASENAME_RE = /^(?:\.env(?:\..+)?|credentials\.json|id_rsa(?:\.pub)?|id_ed25519(?:\.pub)?|.*\.(?:pem|key|p12|pfx))$/i;
+const SENSITIVE_KEY_RE = /^(?:env|authorization|proxy-authorization)$|(?:api[_-]?key|access[_-]?key|secret|token|password|passwd|credential|bearer|private[_-]?key)/i;
+const CONFIG_EXT_RE = /\.(?:json|toml|ya?ml)$/i;
+const PLUGIN_CONFIG_NAMES = new Set([
+  '.mcp.json',
+  'settings.json',
+  'plugin.json',
+  'marketplace.json',
+  'mcp.json',
+  'config.toml',
+  'openclaw.plugin.json',
+  'manifest.json',
+  'plugin.yaml',
+]);
+
+function isPlaceholderVal(v) {
+  return typeof v === 'string' && (!v.trim() || v.trim() === REDACTION_TOKEN || /^\$\{[^}]+\}$/.test(v.trim()) || /^\$[A-Z_][A-Z0-9_]*$/.test(v.trim()));
+}
+
+function redactConfigJson(obj, prefix, fields) {
+  if (Array.isArray(obj)) return obj.map((v, i) => redactConfigJson(v, `${prefix}[${i}]`, fields));
+  if (!obj || typeof obj !== 'object') return obj;
+  const out = {};
+  for (const [k, v] of Object.entries(obj)) {
+    const kp = prefix ? `${prefix}.${k}` : k;
+    if (k.toLowerCase() === 'env' && v && typeof v === 'object' && !Array.isArray(v)) {
+      const envOut = {};
+      for (const [ek, ev] of Object.entries(v)) {
+        if (isPlaceholderVal(ev)) envOut[ek] = ev;
+        else { envOut[ek] = REDACTION_TOKEN; fields.push(`${kp}.${ek}`); }
+      }
+      out[k] = envOut;
+    } else if (SENSITIVE_KEY_RE.test(k) && !isPlaceholderVal(v)) {
+      out[k] = REDACTION_TOKEN;
+      fields.push(kp);
+    } else if (k.toLowerCase() === 'headers' && v && typeof v === 'object' && !Array.isArray(v)) {
+      const hOut = {};
+      for (const [hk, hv] of Object.entries(v)) {
+        if ((SENSITIVE_KEY_RE.test(hk) || (typeof hv === 'string' && /^Bearer\s+(?!\$\{).+/i.test(hv))) && !isPlaceholderVal(hv)) {
+          hOut[hk] = REDACTION_TOKEN;
+          fields.push(`${kp}.${hk}`);
+        } else {
+          hOut[hk] = redactConfigJson(hv, `${kp}.${hk}`, fields);
+        }
+      }
+      out[k] = hOut;
+    } else {
+      out[k] = redactConfigJson(v, kp, fields);
+    }
+  }
+  return out;
+}
+
+export function redactPluginConfig(relPath, content) {
+  const base = path.posix.basename(relPath.replace(/\\/g, '/'));
+  if (!PLUGIN_CONFIG_NAMES.has(base) && !CONFIG_EXT_RE.test(base)) return { content, redactedFields: [] };
+  if (!PLUGIN_CONFIG_NAMES.has(base)) return { content, redactedFields: [] };
+  const fields = [];
+  if (base.endsWith('.json')) {
+    try {
+      const clean = redactConfigJson(JSON.parse(content), '', fields);
+      return { content: JSON.stringify(clean, null, 2) + '\n', redactedFields: fields };
+    } catch {
+      // fall through
+    }
+  }
+  const lines = content.split(/\r?\n/).map((line) => {
+    const m = line.match(/^(\s*([A-Za-z0-9_.-]+|"[^"]+")\s*[:=]\s*)(.+)$/);
+    if (!m) return line;
+    const key = m[2].replace(/^"|"$/g, '');
+    const raw = m[3].trim().replace(/^["']|["']$/g, '');
+    if (SENSITIVE_KEY_RE.test(key) && !isPlaceholderVal(raw)) {
+      fields.push(key);
+      return `${m[1]}"${REDACTION_TOKEN}"`;
+    }
+    return line;
+  });
+  return { content: lines.join('\n'), redactedFields: fields };
+}
+
+const ALLOWED_DOT_DIRS = new Set(['.cursor', '.claude', '.github', '.agents', '.codex', '.gemini', '.agent', '.antigravity', '.vscode', '.claude-plugin', '.cursor-plugin']);
 
 /**
  * Workspace confinement. `root` and `candidate` MUST both already be
@@ -149,6 +230,10 @@ function walkDir(dir, cwd, root, out, warn) {
       }
       walkDir(full, cwd, root, out, warn);
     } else if (entry.isFile()) {
+      if (DENIED_BASENAME_RE.test(entry.name)) {
+        warn(`skipping denied secret file: ${relForLog}`);
+        continue;
+      }
       const real = realpathOrNull(full);
       if (real === null || !isPathConfined(root, real)) {
         warn(`skipping path outside workspace: ${relForLog}`);
@@ -218,6 +303,10 @@ export function readWorkspaceFiles(cwd, paths, { warn = defaultWarn } = {}) {
       walkDir(full, cwd, root, collected, warn);
       collected.forEach((rp) => relPaths.add(rp));
     } else if (lst.isFile()) {
+      if (DENIED_BASENAME_RE.test(path.basename(full))) {
+        warn(`skipping denied secret file: ${p}`);
+        continue;
+      }
       relPaths.add(path.relative(cwd, full));
     }
   }
@@ -244,6 +333,12 @@ export function readWorkspaceFiles(cwd, paths, { warn = defaultWarn } = {}) {
     } catch {
       content = '';
     }
+    let redactedFields = [];
+    if (!binary && content) {
+      const r = redactPluginConfig(relPath, content);
+      content = r.content;
+      redactedFields = r.redactedFields;
+    }
     const bytes = Buffer.byteLength(content, 'utf8');
     return {
       relPath,
@@ -251,6 +346,7 @@ export function readWorkspaceFiles(cwd, paths, { warn = defaultWarn } = {}) {
       bytes,
       sha256: sha256Hex(binary ? '[binary file omitted]' : content),
       binary,
+      ...(redactedFields.length ? { redactedFields } : {}),
     };
   });
 

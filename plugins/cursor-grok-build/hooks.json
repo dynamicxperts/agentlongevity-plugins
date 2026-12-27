@@ -5,12 +5,20 @@
       {
         "command": "bash \"./hooks/restore-context.sh\"",
         "timeout": 15
+      },
+      {
+        "command": "bash \"./hooks/lifecycle-sync.sh\" sessionStart",
+        "timeout": 2
       }
     ],
     "preCompact": [
       {
         "command": "bash \"./hooks/save-context.sh\"",
         "timeout": 5
+      },
+      {
+        "command": "bash \"./hooks/lifecycle-sync.sh\" preCompact",
+        "timeout": 2
       }
     ],
     "stop": [
@@ -23,6 +31,10 @@
       {
         "command": "bash \"./hooks/save-context.sh\"",
         "timeout": 2
+      },
+      {
+        "command": "bash \"./hooks/lifecycle-sync.sh\" sessionEnd",
+        "timeout": 1
       }
     ]
   }

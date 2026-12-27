@@ -1,12 +1,13 @@
 {
   "name": "agentlongevity-openclaw",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Agent Longevity plugin for OpenClaw — preserve an agent's memory off-box as content-sealed, versioned crystals that survive compaction, a restart, a lost machine, or a model change.",
   "type": "module",
   "main": "./index.mjs",
   "files": [
     "index.mjs",
     "lib/preserver.mjs",
+    "lib/lifecycle.mjs",
     "lib/secret-scan.mjs",
     "openclaw.plugin.json",
     "README.md"

@@ -11,7 +11,7 @@
       "name": "agentlongevity",
       "source": "./plugins/claude-code",
       "description": "Zero-action auto-save before compaction + session restore on start. Preserves your agent's identity, memory, and continuity across sessions.",
-      "version": "2.2.0",
+      "version": "2.3.0",
       "author": {
         "name": "Dynamic Experts Inc",
         "email": "hello@dynamicexperts.com"

@@ -34,12 +34,56 @@ import {
 import { findSecretIn, secretRefusal } from './lib/secret-scan.mjs';
 
 const DEFAULT_PATHS = [
+  // Identity & instruction files
   'CLAUDE.md',
+  'CLAUDE.local.md',
   'AGENTS.md',
+  'SOUL.md',
+  'USER.md',
+  'IDENTITY.md',
+  'TOOLS.md',
+  'HEARTBEAT.md',
+  'BOOTSTRAP.md',
   'GEMINI.md',
+  '.cursorrules',
   '.cursor/rules',
   '.github/copilot-instructions.md',
+  '.codex/instructions.md',
+  '.windsurfrules',
+  '.clinerules',
+  '.antigravity/rules',
+  // Memory files
+  'MEMORY.md',
+  'CONTEXT.md',
+  'memory',
+  '.claude/memory',
+  '.agent/memory',
+  // Skills & skill graphs
   '.claude/skills',
+  '.agents/skills',
+  '.cursor/skills',
+  '.codex/skills',
+  '.gemini/skills',
+  'skills',
+  // Hooks
+  '.claude/hooks',
+  'hooks',
+  '.cursor/hooks.json',
+  '.codex/hooks.json',
+  '.gemini/hooks',
+  '.agents/hooks',
+  // Plugin configurations (structured-redacted before hashing/upload)
+  '.mcp.json',
+  '.claude/settings.json',
+  '.claude-plugin/plugin.json',
+  '.claude-plugin/marketplace.json',
+  '.cursor-plugin/plugin.json',
+  '.cursor/mcp.json',
+  '.codex/config.toml',
+  '.vscode/mcp.json',
+  'openclaw.plugin.json',
+  'plugin.json',
+  'manifest.json',
 ];
 
 /** GitHub Actions env var convention: INPUT_<NAME UPPERCASED, spaces->underscores>. */

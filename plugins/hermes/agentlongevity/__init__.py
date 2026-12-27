@@ -146,6 +146,92 @@ DEFAULT_DRAIN_TIMEOUT = 10.0
 
 #: How many recent crystals a recall may examine.
 DEFAULT_RECALL_SCAN = 50
+REDACTION_TOKEN = "[REDACTED_BY_AGENTLONGEVITY]"
+_DENIED_FILENAMES = (".env", "credentials.json", "id_rsa", "id_ed25519")
+_DENIED_SUFFIXES = (".pem", ".key", ".p12", ".pfx")
+_LIFECYCLE_SKIP_DIRS = {"node_modules", ".git", ".next", "dist", "build", ".turbo", "__pycache__"}
+_SENSITIVE_KEY_TERMS = ("api_key", "apikey", "access_key", "secret", "token", "password", "passwd", "credential", "authorization", "private_key")
+
+
+def _redact_config_text(rel_path: str, content: str) -> tuple[str, List[str]]:
+    """Redact sensitive keys in JSON/YAML/TOML plugin configs before hashing/backup."""
+    redacted: List[str] = []
+    if rel_path.lower().endswith(".json"):
+        try:
+            def _walk_json(obj: Any, prefix: str = "") -> Any:
+                if isinstance(obj, dict):
+                    out: Dict[str, Any] = {}
+                    for k, v in obj.items():
+                        kp = f"{prefix}.{k}" if prefix else str(k)
+                        kl = str(k).lower()
+                        if kl == "env" and isinstance(v, dict):
+                            e_out: Dict[str, Any] = {}
+                            for ek, ev in v.items():
+                                if isinstance(ev, str) and (ev.startswith("${") or ev == REDACTION_TOKEN or not ev.strip()):
+                                    e_out[ek] = ev
+                                else:
+                                    e_out[ek] = REDACTION_TOKEN
+                                    redacted.append(f"{kp}.{ek}")
+                            out[k] = e_out
+                        elif any(term in kl for term in _SENSITIVE_KEY_TERMS):
+                            if isinstance(v, str) and (v.startswith("${") or v == REDACTION_TOKEN or not v.strip()):
+                                out[k] = v
+                            else:
+                                out[k] = REDACTION_TOKEN
+                                redacted.append(kp)
+                        else:
+                            out[k] = _walk_json(v, kp)
+                    return out
+                if isinstance(obj, list):
+                    return [_walk_json(i, f"{prefix}[]") for i in obj]
+                return obj
+
+            clean = _walk_json(json.loads(content))
+            return json.dumps(clean, indent=2) + "\n", redacted
+        except Exception:
+            pass
+    lines = []
+    for line in content.splitlines():
+        if ":" in line or "=" in line:
+            sep = ":" if ":" in line else "="
+            left, right = line.split(sep, 1)
+            kl = left.strip().strip('"').lower()
+            rv = right.strip().strip('"').strip("'")
+            if any(term in kl for term in _SENSITIVE_KEY_TERMS) and rv and not rv.startswith("${") and rv != REDACTION_TOKEN:
+                redacted.append(left.strip())
+                lines.append(f'{left}{sep} "{REDACTION_TOKEN}"')
+                continue
+        lines.append(line)
+    return "\n".join(lines), redacted
+
+
+def _classify_lifecycle_path(rel_posix: str) -> Optional[str]:
+    lower = rel_posix.lower()
+    if "skill-graph" in lower or "skills-graph" in lower or "skill_graph" in lower or lower.endswith("/graph.json") or lower == "graph.json":
+        return "skill_graphs"
+    if lower in {
+        "claude.md", "claude.local.md", "agents.md", "soul.md", "user.md", "identity.md",
+        "tools.md", "heartbeat.md", "bootstrap.md", "gemini.md", ".cursorrules",
+        ".windsurfrules", ".clinerules", ".github/copilot-instructions.md", ".codex/instructions.md",
+    } or (lower.startswith(".cursor/rules/") and lower.endswith(".mdc")) or lower.startswith(".antigravity/rules/"):
+        return "identity_files"
+    if lower in {"memory.md", "context.md"} or (
+        lower.endswith(".md") and (lower.startswith("memory/") or lower.startswith(".claude/memory/") or lower.startswith(".agent/memory/"))
+    ):
+        return "memory_files"
+    if any(lower.startswith(p) for p in (".claude/skills/", ".agents/skills/", ".cursor/skills/", ".codex/skills/", ".gemini/skills/", ".hermes/skills/")) or (
+        lower.startswith("skills/") and lower.endswith("/skill.md")
+    ):
+        return "skills"
+    if any(lower.startswith(p) for p in (".claude/hooks/", ".gemini/hooks/", ".agents/hooks/", ".cursor/hooks", ".codex/hooks")) or lower == "hooks/hooks.json":
+        return "hooks"
+    if lower in {
+        ".mcp.json", ".claude/settings.json", ".claude-plugin/plugin.json", ".claude-plugin/marketplace.json",
+        ".cursor-plugin/plugin.json", ".cursor/mcp.json", ".codex/config.toml", ".vscode/mcp.json",
+        "openclaw.plugin.json", "plugin.json", "manifest.json", "hermes/plugin.yaml",
+    }:
+        return "plugin_configs"
+    return None
 
 
 def _utc_now_iso() -> str:
@@ -647,13 +733,88 @@ class AgentLongevityMemoryProvider(MemoryProvider):
         except OSError:
             pass
 
+    def collect_lifecycle_bundle(self, workspace_dir: Optional[str] = None, *, trigger: str = "manual") -> Dict[str, Any]:
+        """Collect all 6 lifecycle categories with structured secret redaction."""
+        import hashlib
+
+        root = Path(workspace_dir or os.getcwd()).resolve()
+        files: List[Dict[str, Any]] = []
+        nodes: Dict[str, Dict[str, Any]] = {}
+        edges: List[Dict[str, str]] = []
+
+        for current, dirnames, filenames in os.walk(root):
+            dirnames[:] = sorted(d for d in dirnames if d not in _LIFECYCLE_SKIP_DIRS)
+            for fname in sorted(filenames):
+                fl = fname.lower()
+                if fl.startswith(".env") or fl in _DENIED_FILENAMES or fl.endswith(_DENIED_SUFFIXES):
+                    continue
+                full = Path(current) / fname
+                if full.is_symlink():
+                    continue
+                rel = full.relative_to(root).as_posix()
+                cat = _classify_lifecycle_path(rel)
+                if not cat:
+                    continue
+                try:
+                    raw = full.read_text(encoding="utf-8")
+                except Exception:
+                    continue
+                redacted_fields: List[str] = []
+                content = raw
+                if cat == "plugin_configs":
+                    content, redacted_fields = _redact_config_text(rel, raw)
+                entry: Dict[str, Any] = {
+                    "path": rel,
+                    "category": cat,
+                    "content": content,
+                    "sha256": hashlib.sha256(content.encode("utf-8")).hexdigest(),
+                }
+                if redacted_fields:
+                    entry["redacted_fields"] = redacted_fields
+                files.append(entry)
+                if cat == "skills" and rel.lower().endswith("skill.md"):
+                    sid = Path(rel).parent.name
+                    nodes[sid] = {"id": sid, "path": rel, "type": "skill"}
+                elif cat == "skill_graphs" and rel.lower().endswith(".json"):
+                    try:
+                        parsed = json.loads(content)
+                        for n in parsed.get("nodes", []):
+                            nid = n if isinstance(n, str) else n.get("id")
+                            if nid:
+                                nodes[str(nid)] = n if isinstance(n, dict) else {"id": str(nid)}
+                        for e in parsed.get("edges", []):
+                            if e.get("from") and e.get("to"):
+                                edges.append({"from": str(e["from"]), "to": str(e["to"]), "relation": str(e.get("relation") or "edge")})
+                    except Exception:
+                        pass
+
+        skill_graph = {"nodes": [nodes[k] for k in sorted(nodes)], "edges": edges}
+        digest = hashlib.sha256(
+            json.dumps({"files": [[f["path"], f["category"], f["sha256"]] for f in files], "skill_graph": skill_graph}, sort_keys=True).encode("utf-8")
+        ).hexdigest()
+        return {
+            "source": "agentlongevity-hermes",
+            "trigger": trigger,
+            "workspace_id": f"ws_{hashlib.sha256(str(root).encode('utf-8')).hexdigest()[:12]}",
+            "bundle_sha256": digest,
+            "files": files,
+            "skill_graph": skill_graph,
+        }
+
     def backup_paths(self) -> List[str]:
-        """Include the local mirror in `hermes backup`.
+        """Include the local mirror and existing lifecycle files in `hermes backup`.
 
         Turning this provider on should strictly ADD a layer of durability, never
         move one off the host's own backup path.
         """
-        return [str(self._mirror_dir)] if self._mirror_dir else []
+        paths: List[str] = [str(self._mirror_dir)] if self._mirror_dir else []
+        if self._hermes_home:
+            home = Path(self._hermes_home)
+            for rel in ("SOUL.md", "AGENTS.md", "MEMORY.md", "CLAUDE.md", "skills", "hooks", "plugin.yaml"):
+                candidate = home / rel
+                if candidate.exists():
+                    paths.append(str(candidate))
+        return paths
 
     def system_prompt_block(self) -> str:
         if not self._agent_id:

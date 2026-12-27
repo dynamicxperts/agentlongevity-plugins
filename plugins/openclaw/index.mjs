@@ -79,12 +79,15 @@ export default definePluginEntry({
     // agent it is preserving.
     api.on('before_compaction', async (event) => {
       preserver.onBeforeCompaction(event);
+      preserver.syncLifecycle({ workspaceDir: event?.workspaceDir || process.cwd(), trigger: 'before_compaction' });
     });
     api.on('session_end', async (event) => {
       preserver.onSessionEnd(event);
+      preserver.syncLifecycle({ workspaceDir: event?.workspaceDir || process.cwd(), trigger: 'session_end' });
     });
     api.on('before_reset', async (event) => {
       preserver.onBeforeReset(event);
+      preserver.syncLifecycle({ workspaceDir: event?.workspaceDir || process.cwd(), trigger: 'before_reset' });
     });
     api.on('subagent_ended', async (event) => {
       preserver.onSubagentEnded(event);
