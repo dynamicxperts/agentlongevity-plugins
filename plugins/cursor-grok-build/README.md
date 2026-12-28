@@ -35,6 +35,7 @@ See [`grok-build/config.toml.example`](grok-build/config.toml.example) and [`gro
 | `AGENTLONGEVITY_BASE_URL` | No | Default: `https://agentlongevity.com`. |
 | `AGENTLONGEVITY_CAPTURE_MODE` | No | `distilled` (default, last 16,000 chars) or `full`. |
 | `AGENTLONGEVITY_AUTO_SAVE` | No | `true` (default) or `false`. |
+| `AGENTLONGEVITY_LOCAL_ONLY` | No | `1`: nothing is sent. A `.ali-private` file in the project or above it does the same. |
 | `AGENTLONGEVITY_REQUIRE_GITLEAKS` | No | Default requires `gitleaks` installed (fail-closed). Set `0` to rely on built-in regex scan only. |
 
 ## Files
@@ -42,7 +43,7 @@ See [`grok-build/config.toml.example`](grok-build/config.toml.example) and [`gro
 - `.cursor-plugin/plugin.json` — Unified plugin manifest (`AgentLongevity for Grok Build & Cursor`)
 - `.cursor/mcp.json` — Remote Streamable HTTP MCP config
 - `.cursor/rules/agentlongevity.mdc` — Continuity & safety rules
-- `hooks.json` — Non-blocking `sessionStart`, `preCompact`, `stop`, and `sessionEnd` lifecycle hooks
+- `hooks.json` — Non-blocking `sessionStart`, `preCompact`, `stop`, and `sessionEnd` hooks. They send the session, never the files of your project
 - `hooks/` — Fail-closed secret-scanned checkpoint scripts (`safe-env.sh`, `secret_scan.py`, `save-context.sh`, `restore-context.sh`)
 - `skills/preserve-memory/SKILL.md` — Continuity skill instructions
 - `grok-build/` — Merged `agentlongevity-grok-bot-plugin` manifest + Grok Build desktop/TUI TOML config

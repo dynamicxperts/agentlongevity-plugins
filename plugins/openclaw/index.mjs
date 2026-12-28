@@ -77,21 +77,22 @@ export default definePluginEntry({
     // Observation only: none of these return a value, so none can block or
     // alter an agent run. A preservation plugin must never be able to break the
     // agent it is preserving.
-    api.on('before_compaction', async (event) => {
-      preserver.onBeforeCompaction(event);
-      preserver.syncLifecycle({ workspaceDir: event?.workspaceDir || process.cwd(), trigger: 'before_compaction' });
-    });
-    api.on('session_end', async (event) => {
-      preserver.onSessionEnd(event);
-      preserver.syncLifecycle({ workspaceDir: event?.workspaceDir || process.cwd(), trigger: 'session_end' });
-    });
-    api.on('before_reset', async (event) => {
-      preserver.onBeforeReset(event);
-      preserver.syncLifecycle({ workspaceDir: event?.workspaceDir || process.cwd(), trigger: 'before_reset' });
-    });
-    api.on('subagent_ended', async (event) => {
-      preserver.onSubagentEnded(event);
-    });
+    if (config.autoSave) {
+      api.on('before_compaction', async (event) => {
+        preserver.onBeforeCompaction(event);
+      });
+      api.on('session_end', async (event) => {
+        preserver.onSessionEnd(event);
+      });
+      api.on('before_reset', async (event) => {
+        preserver.onBeforeReset(event);
+      });
+      api.on('subagent_ended', async (event) => {
+        preserver.onSubagentEnded(event);
+      });
+    } else {
+      log('AGENTLONGEVITY_AUTO_SAVE is off: only what the agent preserves with the tool is sent.');
+    }
 
     // ── tools ──────────────────────────────────────────────────────────────
     api.registerTool({

@@ -1,6 +1,6 @@
 // Tests for the Agent Longevity OpenClaw plugin.
 //
-// Run: node --test plugins/openclaw/test/preserver.test.mjs
+// Run: node --test sudoself-frontend/integrations/agentlongevity-openclaw-plugin/test/preserver.test.mjs
 //
 // WHAT THESE TESTS ARE FOR (the done-bar, stated so it can fail):
 //
@@ -27,7 +27,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 import { AliClient, DEFAULT_QUEUE_SIZE, Preserver, readEnvConfig, renderMessages } from '../lib/preserver.mjs';
@@ -388,6 +390,7 @@ test('config comes entirely from the environment, with sane defaults', () => {
     token: null,
     base: 'https://agentlongevity.com',
     queueSize: DEFAULT_QUEUE_SIZE,
+    autoSave: true,
   });
   const custom = readEnvConfig({
     AGENTLONGEVITY_AGENT: 'reg_1',
@@ -456,4 +459,53 @@ test('the client sends nothing without a token or with a secret', async () => {
 test('the entry point stays inert without a token', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'index.mjs'), 'utf8');
   assert.match(src, /if \(!config\.agentId \|\| !config\.token\) \{/);
+});
+
+/**
+ * The real entry point, installed beside a stand-in host: every hook fires with a session, then the
+ * agent preserves one text itself. Returns the bodies of all requests.
+ */
+function runInstalled(env = {}, { mark = false } = {}) {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'ali-openclaw-host-'));
+  try {
+    const plugin = path.join(home, 'plugin');
+    const workspace = path.join(home, 'work', 'project');
+    fs.mkdirSync(path.join(workspace, 'memory'), { recursive: true });
+    for (const f of ['SOUL.md', 'MEMORY.md', 'memory/a.md', 'openclaw.plugin.json']) fs.writeFileSync(path.join(workspace, f), 'FILE-OF-THE-WORKSPACE\n');
+    if (mark) fs.writeFileSync(path.join(home, 'work', '.ali-private'), '');
+    for (const f of [...JSON.parse(fs.readFileSync(path.join(PKG_DIR, 'package.json'))).files, 'package.json']) fs.cpSync(path.join(PKG_DIR, f), path.join(plugin, f));
+    const host = path.join(plugin, 'node_modules', 'openclaw');
+    fs.mkdirSync(host, { recursive: true });
+    fs.writeFileSync(path.join(host, 'package.json'), JSON.stringify({ name: 'openclaw', type: 'module', exports: { './plugin-sdk/plugin-entry': './entry.mjs' } }));
+    fs.writeFileSync(path.join(host, 'entry.mjs'), 'export const definePluginEntry = (e) => e;');
+    fs.writeFileSync(path.join(plugin, 'host.mjs'), `
+      const sent = [];
+      globalThis.fetch = async (url, init) => (sent.push({ url: String(url), body: init?.body ?? '' }), { ok: true, status: 201, json: async () => ({}) });
+      const { default: entry } = await import('./index.mjs');
+      const hooks = [], tools = {};
+      entry.register({ logger: { warn() {} }, on: (name, fn) => hooks.push([name, fn]), registerTool: (t) => (tools[t.name] = t) });
+      for (const [name, fn] of hooks) await fn({ sessionId: name, reason: 'shutdown', cwd: process.cwd(), result: 'done', messages: [{ role: 'user', content: 'a session' }] });
+      await tools.preserve_memory?.execute('1', { content: 'kept on purpose' });
+      await new Promise((r) => setTimeout(r, 300));
+      console.log(JSON.stringify(sent));`);
+    const r = spawnSync(process.execPath, [path.join(plugin, 'host.mjs')], { cwd: workspace, encoding: 'utf8', env: { PATH: process.env.PATH, HOME: home, AGENTLONGEVITY_AGENT: 'reg_1', AGENTLONGEVITY_TOKEN: 't', ...env } });
+    assert.equal(r.status, 0, r.stderr);
+    return JSON.parse(r.stdout);
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+}
+
+test('installed: sessions are sent, the files of the workspace never', () => {
+  const sent = runInstalled();
+  assert.equal(sent.length, 5, 'four hooks and the tool');
+  assert.deepEqual([...new Set(sent.map((s) => s.url))], ['https://agentlongevity.com/api/agent-longevity/v1/agents/reg_1/context']);
+  assert.ok(!JSON.stringify(sent).includes('FILE-OF-THE-WORKSPACE'));
+});
+
+test('installed: each off switch stops what it says', () => {
+  const auto = runInstalled({ AGENTLONGEVITY_AUTO_SAVE: 'false' });
+  assert.deepEqual(auto.map((s) => JSON.parse(s.body).transcript), ['kept on purpose']);
+  assert.equal(runInstalled({ AGENTLONGEVITY_LOCAL_ONLY: '1' }).length, 0);
+  assert.equal(runInstalled({}, { mark: true }).length, 0);
 });

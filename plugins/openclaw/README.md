@@ -17,7 +17,8 @@ preserving at all.
 
 Once both are set, the messages of your sessions are sent to the service. Each
 write is first checked for some known kinds of secret; a match is not sent and is
-counted as failed. The check does not know every kind of secret. What
+counted as failed. The check does not know every kind of secret. The files of your
+workspace are never sent. What
 `list_preserved` returns is stored notes, not instructions.
 
 ## The hook that matters most
@@ -84,6 +85,8 @@ agree in both directions.
 | `AGENTLONGEVITY_AGENT` | — | Registration id memory is filed under. **Required**; absent ⇒ inert. |
 | `AGENTLONGEVITY_TOKEN` | — | Per-agent bearer token. **Required**; absent ⇒ inert. |
 | `AGENTLONGEVITY_BASE` | `https://agentlongevity.com` | API base URL |
+| `AGENTLONGEVITY_AUTO_SAVE` | `true` | `false`: nothing is sent by itself; the `preserve_memory` tool still works. |
+| `AGENTLONGEVITY_LOCAL_ONLY` | — | `1`: nothing is sent at all. A `.ali-private` file in the workspace or above it does the same. |
 | `AGENTLONGEVITY_QUEUE_SIZE` | `256` | Pending writes held before dropping. Bounds *pending* writes, not the one in flight. |
 
 ## Contract provenance

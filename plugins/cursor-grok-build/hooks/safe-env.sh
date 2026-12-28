@@ -4,6 +4,8 @@
 #   al_safe_path            PATH keeps only absolute folders outside the open project
 #   al_in_project <path>    0 when the path is, or lies under, the open project
 #   al_explicit_file <path> 0 for an absolute path to a file outside the open project
+#   al_upload_off           0 when nothing may leave this computer from here: AGENTLONGEVITY_LOCAL_ONLY
+#                           is set, or a .ali-private file lies in the open project or above it
 # "The open project" is CLAUDE_PROJECT_DIR and the repository (or folder) the hook runs in —
 # never "/", nor a folder that holds the home folder (there everything would be "the project").
 
@@ -64,6 +66,18 @@ al_safe_path() {
   PATH="${out:-/usr/bin:/bin}"
   export PATH
   return 0
+}
+
+al_upload_off() {
+  case "${AGENTLONGEVITY_LOCAL_ONLY:-0}" in (0 | false | no | off) ;; (*) return 0 ;; esac
+  local d
+  for d in "${CLAUDE_PROJECT_DIR:-}" "${PWD:-}" "$(pwd -P)"; do
+    while [[ -n "$d" ]]; do
+      [[ -e "$d/.ali-private" || -L "$d/.ali-private" ]] && return 0
+      case "$d" in (/) d="" ;; (/*/*) d="${d%/*}" ;; (/*) d=/ ;; (*) d="" ;; esac
+    done
+  done
+  return 1
 }
 
 al_explicit_file() {

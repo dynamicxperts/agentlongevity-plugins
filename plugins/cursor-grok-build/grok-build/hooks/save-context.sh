@@ -53,6 +53,11 @@ if [ "$AUTO_SAVE" = "false" ] || [ "$AUTO_SAVE" = "0" ]; then
   exit 0
 fi
 
+if ! declare -F al_upload_off >/dev/null 2>&1 || al_upload_off; then
+  log "local-only mode or a .ali-private project: nothing is sent"
+  exit 0
+fi
+
 SESSION_ID=$(echo "$HOOK_PAYLOAD" | python3 -I -B -c "
 import json,sys
 d=json.load(sys.stdin)

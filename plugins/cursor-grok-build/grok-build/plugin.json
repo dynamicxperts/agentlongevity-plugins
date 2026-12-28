@@ -1,7 +1,7 @@
 {
   "name": "agentlongevity",
   "displayName": "Agent Longevity",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Agent Longevity Institute — preserve a named Bot off the shared Agent Computer. Public HTTPS MCP for save_context, restore_context, and list_context. Compaction hooks fire when Grok Build / the Agent Computer has this plugin installed.",
   "author": {
     "name": "Dynamic Experts Inc",

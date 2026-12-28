@@ -31,7 +31,7 @@ trust_level = "trusted"
 
 ## Optional Lifecycle Hooks
 
-Copy [`hooks.json`](hooks.json) and [`hooks/checkpoint.sh`](hooks/checkpoint.sh) to enable non-blocking `Stop` and rate-limited `PostToolUse` checkpoints plus automatic 6-category lifecycle sync (requires `AGENTLONGEVITY_AGENT` and `AGENTLONGEVITY_TOKEN`; always exits `0`).
+Copy [`hooks.json`](hooks.json) and [`hooks/checkpoint.sh`](hooks/checkpoint.sh) to enable non-blocking `Stop` and rate-limited `PostToolUse` checkpoints (requires `AGENTLONGEVITY_AGENT` and `AGENTLONGEVITY_TOKEN`; always exits `0`). They send no file of your project.
 
 Lifecycle MCP tools available on both `/mcp` and `/mcp/directory`: `save_lifecycle_bundle`, `get_lifecycle_bundle`, `diff_lifecycle_bundle`.
 

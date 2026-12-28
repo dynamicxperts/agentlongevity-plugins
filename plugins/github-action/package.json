@@ -1,7 +1,7 @@
 {
   "name": "agentlongevity-github-action",
   "private": true,
-  "version": "1.2.0",
+  "version": "1.2.1",
   "type": "module",
   "description": "Source for the Agent Longevity Institute GitHub Action (checkpoint-on-push/dispatch/schedule). Not published to npm — consumed directly from this repo via `uses: dynamicxperts/agentlongevity-plugins/plugins/github-action@<ref>`. Zero runtime dependencies by design (node:fs/crypto/path/child_process + global fetch only).",
   "engines": {

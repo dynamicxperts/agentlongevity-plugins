@@ -12,12 +12,6 @@
           },
           {
             "type": "command",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/lifecycle-sync.sh\" SessionStart",
-            "async": true,
-            "timeout": 5
-          },
-          {
-            "type": "command",
             "command": "[ -x /bin/bash ] && [ -x /usr/bin/env ] && exec /usr/bin/env -u BASH_ENV -u ENV /bin/bash \"${CLAUDE_PLUGIN_ROOT}/hooks/ali-hook.sh\" WakeWait; exec bash \"${CLAUDE_PLUGIN_ROOT}/hooks/ali-hook.sh\" WakeWait",
             "asyncRewake": true,
             "timeout": 604800
@@ -33,12 +27,6 @@
             "type": "command",
             "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/ali-hook.sh\" PreCompact",
             "timeout": 30
-          },
-          {
-            "type": "command",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/lifecycle-sync.sh\" PreCompact",
-            "async": true,
-            "timeout": 5
           }
         ]
       }
@@ -66,12 +54,6 @@
           {
             "type": "command",
             "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/ali-hook.sh\" SessionEnd",
-            "async": true,
-            "timeout": 1
-          },
-          {
-            "type": "command",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/lifecycle-sync.sh\" SessionEnd",
             "async": true,
             "timeout": 1
           }
