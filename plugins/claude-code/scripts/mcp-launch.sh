@@ -115,7 +115,7 @@ if [[ -z "$mcp" ]]; then
 fi
 real="$(realpath "$mcp" 2>/dev/null || readlink -f "$mcp" 2>/dev/null || printf '%s' "$mcp")"
 if [[ ! -f "${real%/*}/lib/secret-scan.mjs" ]]; then
-  echo "agentlongevity: the installed agentlongevity is too old (it uploads without a secret check). Update it: npm i -g agentlongevity@latest" >&2
+  echo "agentlongevity: the installed agentlongevity is too old (it uploads without a secret check). Version 0.4.0 or newer has it: npm i -g agentlongevity@latest" >&2
   exit 1
 fi
 if [[ -n "${AGENTLONGEVITY_MCP_CLI:-}" ]] && [[ "$mcp" == "$AGENTLONGEVITY_MCP_CLI" ]]; then

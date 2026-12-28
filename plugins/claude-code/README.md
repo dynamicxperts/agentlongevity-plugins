@@ -4,13 +4,15 @@ Zero-action auto-save before compaction + session restore on start. Preserves yo
 
 **An agent id and an access token are required to send or fetch anything.** Without them nothing leaves your machine.
 
+**No hook sends the files of your project** (`CLAUDE.md`, memory notes, skills, settings, …). Only the `sync-lifecycle` skill does: it shows every file name and needs your yes.
+
 Version 2.1.0. The plugin works in one of two modes, chosen automatically on every hook:
 
 | | **ali set up on this machine** | **ali not set up** |
 |---|---|---|
 | What keeps your history | The `ali` service: every transcript byte-exact on the agent's Session Timeline, under your privacy settings (`ali exclude`, `.ali-private`) | Session crystals (v1 behaviour) |
 | Hooks | Thin Session Timeline hooks (below): local only, no network, no token, 150 ms budget | v1: crystal save before compaction, restore on start/resume/compact |
-| Transcript upload by the plugin | **Never**, checked by the plugin itself — whatever `agentlongevity` version npm or PATH would give (the published 0.1.0 has no ali check): the v1 hook upload does not run; `scripts/mcp-launch.sh` starts no v1 server binary at all, only a built-in stub with no tools; every v1 skill runs the CLI only through `scripts/legacy-cli.sh`, which refuses save-context and any `--post` (exit 3, pointing to `session_checkpoint`) before any CLI or `npx` runs. "Ali set up" is decided as described below: the hooks ask node when the ali client is installed and otherwise the shell allow-list; `mcp-launch.sh`, `legacy-cli.sh` and `save-context.sh` use the UNION (ali if either says so). The repo's own CLI refuses too (`save_context`, `save-context --post`) | v1 upload, as configured (`capture_mode`) |
+| Transcript upload by the plugin | **Never**, checked by the plugin itself — whatever `agentlongevity` version npm or PATH would give (the published 0.1.0 has no ali check): the v1 hook upload does not run; `scripts/mcp-launch.sh` starts no v1 server binary at all, only a built-in stub with no tools; every v1 skill runs the CLI only through `scripts/legacy-cli.sh`, which refuses save-context, lifecycle-sync and any `--post` (exit 3, pointing to `session_checkpoint`) before any CLI or `npx` runs. "Ali set up" is decided as described below: the hooks ask node when the ali client is installed and otherwise the shell allow-list; `mcp-launch.sh`, `legacy-cli.sh` and `save-context.sh` use the UNION (ali if either says so). The repo's own CLI refuses too (`save_context`, `save-context --post`) | v1 upload, as configured (`capture_mode`) |
 | MCP tools | `ali` server: `session_status`, `session_checkpoint`, `session_checkpoints`, `session_history`, `session_fork`, `session_rollback` | The `ali` tools answer `ali_not_set_up`; the v1 `agentlongevity` server works as before |
 
 **"ali set up"** — who decides:
@@ -170,7 +172,8 @@ Claude Code exports these to the hooks as `CLAUDE_PLUGIN_OPTION_API_KEY`, `CLAUD
 | `AGENTLONGEVITY_AGENT_ID`       | Agent id. Required; there is no default. |
 | `AGENTLONGEVITY_BASE_URL`       | Override for self-hosted installs.       |
 | `AGENTLONGEVITY_CAPTURE_MODE`   | `distilled` (default) or `full`          |
-| `AGENTLONGEVITY_AUTO_SAVE`      | `true` (default) or `false`             |
+| `AGENTLONGEVITY_AUTO_SAVE`      | `true` (default) or `false`: nothing is sent by itself, and `lifecycle-sync` is refused |
+| `AGENTLONGEVITY_LOCAL_ONLY`     | `1`: nothing is sent, only local copies are made. A `.ali-private` file in the project or above it does the same |
 | `AGENTLONGEVITY_TRANSCRIPT_DIR` | Optional fallback: a directory of `.md` session-history transcripts, used when the hook payload has no `transcript_path`. Unset by default. |
 
 - **PreCompact (auto-save):** reads the transcript, saves a local crystal to `~/Documents/AgentLongevity/` (with the installed command line), then, with a token and after the secret check, POSTs to agentlongevity.com in the background. Always exits 0.
@@ -237,10 +240,10 @@ agentlongevity-claude-plugin/
 │   ├── ali-mcp-launch.sh    — starts `ali mcp` (Session Timeline tools)
 │   ├── mcp-launch.sh        — starts the v1 agentlongevity stdio bridge (or, where ali may be set up, the stub)
 │   ├── v1-ali-mode-stub.mjs — the no-tools stand-in for the v1 server in ali mode
-│   ├── legacy-cli.sh        — the v1 skills' only way to the CLI: ali check first (no save-context, no --post there)
+│   ├── legacy-cli.sh        — the v1 skills' only way to the CLI: ali check first (no save-context, lifecycle-sync or --post there)
 │   └── scrub-env.sh         — ali-mcp-launch.sh's environment scrub (credential names, plugin options, NODE_OPTIONS)
 ├── .mcp.json                — both MCP servers
-├── skills/                  — v1 skills (save-context, restore-context, list-crystals, save-skill, verify-restore)
+├── skills/                  — v1 skills (save-context, restore-context, list-crystals, save-skill, sync-lifecycle, verify-restore)
 ├── marketplace.json         — self-hostable marketplace manifest
 └── README.md                — this file
 ```

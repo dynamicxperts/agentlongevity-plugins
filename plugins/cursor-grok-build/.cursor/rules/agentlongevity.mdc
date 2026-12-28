@@ -12,5 +12,5 @@ alwaysApply: false
 - Checkpoint before compaction, large refactors, deployments, or session end using `save_context` with a clear `label` and `summary`.
 - Verify restored state with `verify_restore` (passing structured `claims` + `current_context`) before acting on prior session facts.
 - Always use the npm package `agentlongevity` (`npx agentlongevity`). Never install or run the unrelated package `ali-cli`.
-- Record full lifecycle changes (identity files like `CLAUDE.md`/`AGENTS.md`/`SOUL.md`, `MEMORY.md`, skills, skill graphs, hooks, and secret-redacted plugin configs) via `save_lifecycle_bundle`, inspect via `get_lifecycle_bundle`, and compare revisions via `diff_lifecycle_bundle`.
-- Never upload `.env`, `*.pem`, `*.key`, or `credentials.json`. Plugin configs are always redacted with `[REDACTED_BY_AGENTLONGEVITY]` before hashing or upload.
+- Send lifecycle files (`CLAUDE.md`, `AGENTS.md`, `SOUL.md`, `MEMORY.md`, `memory/**/*.md`, `SKILL.md`) with `save_lifecycle_bundle` only after you showed the person every file name and got a clear yes to that list. Leave hooks and plugin configuration out unless the person names them. Inspect via `get_lifecycle_bundle`, and compare revisions via `diff_lifecycle_bundle`.
+- Never upload `.env`, `*.pem`, `*.key`, or `credentials.json`. The secret checks know some kinds of secret, not every one.

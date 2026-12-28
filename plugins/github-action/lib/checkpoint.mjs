@@ -431,7 +431,7 @@ export async function postCheckpoint({ apiBase, agentId, token, body, fetchImpl 
   const url = `${base}/api/agent-longevity/v1/agents/${encodeURIComponent(agentId)}/context`;
   if (!token) return { ok: false, httpStatus: 0, url, error: 'no token, so nothing was sent' };
   // the last thing before the network: nothing that looks like a secret leaves the runner
-  const hit = findSecretIn(body);
+  const hit = findSecretIn(body, { written: true });
   if (hit) return { ok: false, httpStatus: 0, url, error: secretRefusal(hit.name, 'This checkpoint') };
   const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
 

@@ -265,13 +265,13 @@ do_remote_upload() {
     fi
 
     # ── Local fail-closed privacy & secret gate (plugin v2.1) ───────────────
-    # Refuse remote upload (keeping the local copy only) when AGENTLONGEVITY_LOCAL_ONLY=1,
-    # when sensitive/privileged ontology markers appear ANYWHERE in the full transcript
+    # Refuse remote upload (keeping the local copy only) when AGENTLONGEVITY_LOCAL_ONLY=1 or
+    # the project is private (.ali-private, safe-env.sh), when sensitive/privileged ontology markers appear ANYWHERE in the full transcript
     # (before distillation truncation!), or when secret patterns / pinned gitleaks detect
     # credentials. Reads the transcript directly from disk (no ARG_MAX limit) and fails
     # CLOSED if python3 is unavailable or errors. Never breaks exit 0.
-    if [ "${AGENTLONGEVITY_LOCAL_ONLY:-0}" = "1" ]; then
-      echo "[agentlongevity/upload] local-only mode enabled — remote upload skipped (0 bytes sent)" >> "$log_file"
+    if ! declare -F al_upload_off >/dev/null 2>&1 || al_upload_off; then
+      echo "[agentlongevity/upload] local-only mode or a .ali-private project — remote upload skipped (0 bytes sent)" >> "$log_file"
       return 0
     fi
     local gate_verdict="BLOCK:gate_error"

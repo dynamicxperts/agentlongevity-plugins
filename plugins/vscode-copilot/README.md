@@ -19,6 +19,6 @@ Copy [`.vscode/mcp.json`](.vscode/mcp.json) into your workspace's `.vscode/mcp.j
 1. Enable MCP servers in VS Code / GitHub Copilot Chat settings.
 2. Point Copilot Agent Plugin configuration to [`.mcp.json`](.mcp.json) and add [`../../skills/agentlongevity/SKILL.md`](../../skills/agentlongevity/SKILL.md) to your Copilot custom instructions or skills directory.
 3. Verify connectivity by running `list_context` with your `AGENTLONGEVITY_AGENT`.
-4. Back up and diff full lifecycle files (`.github/copilot-instructions.md`, `CLAUDE.md`, `AGENTS.md`, `MEMORY.md`, skills, skill graphs, hooks, and secret-redacted `.vscode/mcp.json`) via `save_lifecycle_bundle`, `get_lifecycle_bundle`, and `diff_lifecycle_bundle` (or `node scripts/lifecycle-collector.mjs --dir . --source vscode-copilot --dry-run`).
+4. Send lifecycle files (`CLAUDE.md`, `AGENTS.md`, `SOUL.md`, `MEMORY.md`, `memory/**/*.md`, `SKILL.md`) with `save_lifecycle_bundle` only after you showed the person every file name and got a clear yes to that list; read them back with `get_lifecycle_bundle` and compare with `diff_lifecycle_bundle`. Nothing sends them by itself.
 
 > **Package warning:** Always use `agentlongevity` from npm. **Never** install unrelated `ali-cli`.

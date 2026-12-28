@@ -53,6 +53,13 @@ se = hooks["hooks"]["SessionEnd"][0]["hooks"][0]
 assert se.get("async") is True or float(se.get("timeout", 99)) <= 1.5, f"SessionEnd hook exceeds async/1.5s contract: {se}"
 print("OK: Claude Code SessionEnd hook is async/fast")
 
+# No hook may send the files of a project: only a command that a person typed does, after a yes
+for p in sorted(root.glob("plugins/**/*")):
+    if p.is_file() and (p.name == "hooks.json" or "hooks" in p.parts or p.suffix == ".mjs" and "test" not in p.parts):
+        found = re.search(r"/lifecycle\b|lifecycle-(?:sync|collector)|(?:sync|upload)Lifecycle", p.read_text(encoding="utf-8", errors="ignore"))
+        assert not found, f"{p}: a hook or plugin program sends project files ({found.group(0)})"
+print("OK: no hook or plugin program sends project files")
+
 # Verify ChatGPT & Claude directory manifests target /mcp/directory
 for path in ["plugins/chatgpt-app/mcp.json", "plugins/claude-connector/mcp.json", "plugins/claude-connector/connector.json"]:
     text = (root / path).read_text(encoding="utf-8")

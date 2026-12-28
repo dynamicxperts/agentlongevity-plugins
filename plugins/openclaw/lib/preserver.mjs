@@ -30,8 +30,9 @@
  * Zero dependencies (Node built-ins only).
  */
 
+import fs from 'node:fs';
+import path from 'node:path';
 import { findSecretIn, secretRefusal } from './secret-scan.mjs';
-import { collectLifecycleBundle } from './lifecycle.mjs';
 
 /** Session-end reasons that mean the conversation is genuinely over. */
 const TERMINAL_REASONS = new Set(['deleted', 'shutdown', 'restart', 'idle', 'daily', 'reset', 'new']);
@@ -110,22 +111,6 @@ export class Preserver {
     this.stats = { preserved: 0, dropped: 0, failed: 0 };
     /** Last thing preserved per session, so a tool can report it. */
     this.lastCrystal = new Map();
-    this.lastLifecycleHash = null;
-  }
-
-  /** Capture all 6 lifecycle categories if workspaceDir is provided and bundle changed. */
-  async syncLifecycle({ workspaceDir, trigger = 'hook' } = {}) {
-    if (!workspaceDir || !this.agentId || typeof this.client.uploadLifecycle !== 'function') return null;
-    try {
-      const bundle = collectLifecycleBundle({ dir: workspaceDir, trigger, source: 'agentlongevity-openclaw' });
-      if (!bundle.files.length || bundle.bundle_sha256 === this.lastLifecycleHash) return null;
-      await this.client.uploadLifecycle({ agentId: this.agentId, bundle });
-      this.lastLifecycleHash = bundle.bundle_sha256;
-      return bundle;
-    } catch (e) {
-      this.log(`lifecycle sync skipped (${trigger}): ${e.message}`);
-      return null;
-    }
   }
 
   /**
@@ -313,7 +298,8 @@ export class Preserver {
  * no install weight to the host.
  */
 export class AliClient {
-  constructor({ base = 'https://agentlongevity.com', token = null, timeoutMs = 15000 } = {}) {
+  constructor({ base = 'https://agentlongevity.com', token = null, timeoutMs = 15000, workspaceDir = process.env.OPENCLAW_WORKSPACE || process.cwd() } = {}) {
+    this.workspaceDir = workspaceDir;
     this.base = base.replace(/\/$/, '');
     this.token = token;
     this.timeoutMs = timeoutMs;
@@ -321,6 +307,8 @@ export class AliClient {
 
   async checkpoint({ agentId, transcript, summary, label, source }) {
     // before anything leaves the machine
+    const off = sendingSwitchedOff(this.workspaceDir);
+    if (off) throw new Error(`${off}, so nothing was sent`);
     if (!this.token) throw new Error('no access token, so nothing was sent');
     const hit = findSecretIn([transcript, summary, label]);
     if (hit) throw new Error(secretRefusal(hit.name, 'This session'));
@@ -352,22 +340,31 @@ export class AliClient {
     const data = await res.json().catch(() => ({}));
     return Array.isArray(data?.session_crystals) ? data.session_crystals : [];
   }
+}
 
-  async uploadLifecycle({ agentId, bundle }) {
-    if (!this.token) throw new Error('no access token, so nothing was sent');
-    const res = await fetch(`${this.base}/api/agent-longevity/v1/agents/${encodeURIComponent(agentId)}/lifecycle`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', authorization: `Bearer ${this.token}` },
-      body: JSON.stringify(bundle),
-    });
-    if (!res.ok) throw new Error(`status ${res.status}`);
-    return res.json().catch(() => ({}));
+/**
+ * Why nothing may be sent from `dir`, or null: AGENTLONGEVITY_LOCAL_ONLY is set, or a .ali-private
+ * file lies in it or above it (one that cannot be looked for counts as there).
+ */
+function sendingSwitchedOff(dir, env = process.env) {
+  if (!/^(|0|false|no|off)$/i.test((env.AGENTLONGEVITY_LOCAL_ONLY ?? '').trim())) return 'AGENTLONGEVITY_LOCAL_ONLY is set';
+  for (let at = path.resolve(dir), up; ; at = up) {
+    try {
+      fs.lstatSync(path.join(at, '.ali-private'));
+      return `${at} holds a .ali-private file`;
+    } catch (e) {
+      if (e.code !== 'ENOENT' && e.code !== 'ENOTDIR') return `${at} cannot be read`;
+    }
+    up = path.dirname(at);
+    if (up === at) return null;
   }
 }
 
 /** Read configuration from the environment. */
 export function readEnvConfig(env = process.env) {
   return {
+    /** Off: only what the agent preserves with the tool is sent. */
+    autoSave: !/^(0|false|no|off)$/i.test((env.AGENTLONGEVITY_AUTO_SAVE ?? '').trim()),
     agentId: env.AGENTLONGEVITY_AGENT || '',
     token: env.AGENTLONGEVITY_TOKEN || null,
     base: env.AGENTLONGEVITY_BASE || 'https://agentlongevity.com',

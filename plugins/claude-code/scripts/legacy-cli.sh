@@ -58,8 +58,9 @@ set +o posix
 #
 #   bash "${CLAUDE_PLUGIN_ROOT}/scripts/legacy-cli.sh" <command> [options]
 #
-# Commands (the ones the published 0.1.0 has and the skills use):
+# Commands (the ones the skills use):
 #   save-context  save-skill  list-context  restore-context  list-skills
+#   lifecycle-sync  lifecycle-diff  lifecycle-restore  lifecycle-delete
 # anything else: exit 2, nothing runs.
 #
 # The ali check runs HERE, before any CLI is resolved, whatever `agentlongevity` version
@@ -68,6 +69,7 @@ set +o posix
 # node's aliSetup from cli/lib/timeline/setup.mjs), exit 3 with a fixed
 # message, nothing run, for:
 #   - save-context (any form: the session is kept on ali's Session Timeline);
+#   - lifecycle-sync (any form: ali's privacy settings decide what leaves this machine);
 #   - any command given --post (an upload, whatever it carries — save-skill --post too).
 # Reads (list-context, restore-context, list-skills) and a local-only save-skill still run.
 # If the check cannot be read or does not complete (source failure, missing function, an
@@ -96,8 +98,9 @@ refuse() {
 }
 case "${1:-}" in
   (save-context | save-skill | list-context | restore-context | list-skills) : ;;
+  (lifecycle-sync | lifecycle-diff | lifecycle-restore | lifecycle-delete) : ;;
   (*)
-    echo "[agentlongevity] legacy-cli.sh runs only: save-context, save-skill, list-context, restore-context, list-skills" >&2
+    echo "[agentlongevity] legacy-cli.sh runs only: save-context, save-skill, list-context, restore-context, list-skills, lifecycle-sync, lifecycle-diff, lifecycle-restore, lifecycle-delete" >&2
     exit 2
     ;;
 esac
@@ -114,7 +117,7 @@ not_ali=0
 . "$HERE/../hooks/ali-signs.sh" 2>/dev/null && declare -F ali_not_set_up >/dev/null 2>&1 && { ali_not_set_up "$HERE/.." && not_ali=1; check_done=1; }
 [[ "$check_done" == 1 ]] || refuse
 if [[ "$not_ali" != 1 ]]; then
-  [[ "$1" == save-context ]] && refuse
+  [[ "$1" == save-context || "$1" == lifecycle-sync ]] && refuse
   for _a in "$@"; do
     case "$_a" in
       (--post | --post=*) refuse ;;
@@ -130,9 +133,9 @@ cli="$(command -v agentlongevity)"
 real="$(realpath "$cli" 2>/dev/null || readlink -f "$cli" 2>/dev/null || printf '%s' "$cli")"
 for _a in "$@"; do
   case "$_a" in
-    (--post | --post=*)
+    (--post | --post=* | lifecycle-sync)
       if [[ ! -f "${real%/*}/lib/secret-scan.mjs" ]]; then
-        echo "[agentlongevity] the installed agentlongevity is too old to upload (it has no secret check): npm i -g agentlongevity@latest" >&2
+        echo "[agentlongevity] the installed agentlongevity is too old to upload (it has no secret check). Version 0.4.0 or newer has it: npm i -g agentlongevity@latest" >&2
         exit 4
       fi
       ;;

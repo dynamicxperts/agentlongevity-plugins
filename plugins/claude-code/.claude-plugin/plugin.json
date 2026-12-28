@@ -2,7 +2,7 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "agentlongevity",
   "displayName": "Agent Longevity",
-  "version": "2.3.0",
+  "version": "2.3.1",
   "description": "Agent Longevity Institute — zero-action auto-save before compaction + session restore on start. Preserves your agent's identity, memory, and continuity across sessions, compactions, and model swaps.",
   "author": {
     "name": "Dynamic Experts Inc",
